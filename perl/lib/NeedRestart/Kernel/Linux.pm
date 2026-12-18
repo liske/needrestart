@@ -139,6 +139,15 @@ sub nr_kernel_check_real {
 	(!m@^/boot/init@);
     } (glob($nrconf->{kernel_linux_glob}));
 
+    # deduplicate symlinks/hardlinks pointing to the same image, preferring non-symlinks
+    my %seen;
+    foreach my $fn (sort { (-l $a ? 1 : 0) <=> (-l $b ? 1 : 0) || $a cmp $b } keys %kfiles) {
+	my $stat = nr_stat($fn);
+	next unless(defined($stat));
+	my $id = "$stat->{dev}:$stat->{ino}";
+	delete $kfiles{$fn} if($seen{$id}++);
+    }
+
     $ui->progress_prep(scalar keys %kfiles, __ 'Scanning linux images...');
 
     my %kernels;
