@@ -58,10 +58,12 @@ trap 'rm -f "$tmp"' 0
 get_version "$img"
 
 # That didn't work, so retry after decompression.
+# Try formats with proper magic headers before raw lzma (\135\0\0\0 matches
+# frequently in unrelated binary data).
 which gunzip  > /dev/null && try_decompress '\037\213\010' xy    gunzip
 which unxz    > /dev/null && try_decompress '\3757zXZ\000' abcde unxz
+which unzstd  > /dev/null && try_decompress '(\265/\375'   xyz   unzstd
+which lz4     > /dev/null && try_decompress '\002!L\030'   xyz   'lz4 -d'
 which bunzip2 > /dev/null && try_decompress 'BZh'          xy    bunzip2
-which unlzma  > /dev/null && try_decompress '\135\0\0\0'   xxx   unlzma
 which lzop    > /dev/null && try_decompress '\211\114\132' xy    'lzop -d'
-which lz4     > /dev/null && try_decompress '\002!L\030'   xxx   'lz4 -d'
-which unzstd  > /dev/null && try_decompress '(\265/\375'   xxx   unzstd
+which unlzma  > /dev/null && try_decompress '\135\0\0\0'   xxx   unlzma
